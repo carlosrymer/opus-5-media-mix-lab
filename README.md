@@ -98,7 +98,11 @@ every series carries a direct label and a full data table is shipped as relief.
 
 ## Deployed via
 
-GitHub Pages, from `main` — the site is static files served as-is.
+GitHub Pages, from `main` at the repository root — the site is static files served as-is, so a push is
+the deploy. No build step, no CI pipeline, no secrets.
+
+To turn it on: **Settings → Pages → Source: "Deploy from a branch" → `main` / `/ (root)`**. A `.nojekyll`
+file is already committed so Jekyll doesn't touch the `app/` directory.
 
 ---
 Part of the [AI Frontier Showcase](https://github.com/carlosrymer/ai-frontier-showcase-builds) —
