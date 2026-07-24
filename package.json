@@ -1,0 +1,11 @@
+{
+  "name": "opus-5-media-mix-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive marketing mix simulator with a provably optimal budget allocator.",
+  "scripts": {
+    "test": "node --test 'test/*.test.js'",
+    "serve": "python3 -m http.server 8080"
+  }
+}

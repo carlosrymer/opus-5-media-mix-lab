@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media Mix Lab — where should the next dollar go?</title>
+<meta name="description" content="An interactive marketing mix simulator: adstock carryover, saturation curves, and a provably optimal budget allocator. Built by Claude Opus 5.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a78d6'/%3E%3Cpath d='M5 24C11 24 13 8 27 8' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app/styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div>
+      <h1>Media Mix Lab</h1>
+      <p class="tagline">Where should the next marketing dollar go?</p>
+    </div>
+    <button id="theme-toggle" type="button" class="theme-toggle" aria-label="Toggle colour theme">
+      <span aria-hidden="true">◐</span>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="intro">
+    <p>
+      Every media plan is an allocation problem, and almost every team solves it with the wrong number.
+      They rank channels by <strong>average</strong> return — spend divided by conversions — and shift budget
+      toward whatever looks most efficient. But the question isn't which channel has performed best.
+      It's what the <strong>next</strong> thousand dollars buys in each one.
+    </p>
+    <p>
+      Those are different questions because advertising response is neither linear nor instant.
+      Spend keeps working for weeks after you stop (<em>carryover</em>), and each additional dollar buys
+      less than the one before it (<em>saturation</em>). Model both, and the optimal split is often
+      nowhere near where average-return thinking points.
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-controls">
+    <h2 id="h-controls">Your plan</h2>
+    <div id="controls" class="controls"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-result">
+    <h2 id="h-result">Result</h2>
+    <div id="headline" class="tiles"></div>
+    <div id="plan-summary" class="plan-summary"></div>
+    <p class="caption">
+      All four plans spend exactly the same budget. The only difference is where it goes.
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-alloc">
+    <h2 id="h-alloc">Where each plan puts the money</h2>
+    <div id="chart-allocation" class="chart-host"></div>
+    <div id="allocation-legend" class="legend"></div>
+    <p class="caption">
+      Bar colour identifies the channel; the four bars in each group are the plans, in the order listed above.
+      The optimizer's signature move is starving the fast-saturating channel and funding the one with headroom.
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-curves">
+    <h2 id="h-curves">The curves underneath</h2>
+    <div id="chart-response" class="chart-host"></div>
+    <p class="caption">
+      Top: total weekly conversions at each spend level, with a dot marking your current spend.
+      Bottom: the slope of that same curve — what the next $1,000 actually buys.
+      <strong>At the optimum, every funded channel's marginal return is equal</strong>; if one is higher
+      than another, moving a dollar between them is free money. Note that Connected TV's marginal curve
+      <em>rises</em> before it falls: below a threshold the channel is worthless, which is why a greedy
+      allocator that only ever walks uphill will strand it at zero.
+      The lower panel is scaled to the working spend range, so a fast-saturating channel's spike as spend
+      approaches zero runs off the top of the scale — mathematically real, but not a level anyone buys at.
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-frontier">
+    <h2 id="h-frontier">What more budget would buy</h2>
+    <div id="chart-frontier" class="chart-host"></div>
+    <p class="caption">
+      The best achievable result at every budget level. It flattens as channels saturate — past a point,
+      reallocation is worth more than an increase.
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-ramp">
+    <h2 id="h-ramp">Carryover takes weeks</h2>
+    <div id="chart-ramp" class="chart-host"></div>
+    <p class="caption">
+      Both plans start from zero and ramp as carryover accumulates. A plan judged on its first two weeks
+      is judged before it has happened — this is why in-flight A/B reads on brand channels mislead.
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-table">
+    <h2 id="h-table">The numbers</h2>
+    <div id="data-table" class="data-table"></div>
+  </section>
+
+  <section class="panel model-notes" aria-labelledby="h-model">
+    <h2 id="h-model">How the model works</h2>
+    <p>
+      Each channel maps weekly spend to weekly conversions through two transforms.
+      <strong>Adstock</strong> carries a fraction <code>λ</code> of this week's exposure into next week
+      (<code>a<sub>t</sub> = x<sub>t</sub> + λ·a<sub>t−1</sub></code>), converging to
+      <code>x/(1−λ)</code> under constant spend. <strong>Saturation</strong> is a Hill curve on the
+      adstocked value: <code>R(a) = β·a<sup>s</sup> / (a<sup>s</sup> + k<sup>s</sup>)</code>, where
+      <code>k</code> is the half-saturation point and <code>β</code> the ceiling.
+    </p>
+    <p>
+      The allocator maximises total steady-state response subject to the budget and per-channel
+      min/max constraints. It uses <strong>dynamic programming over a discretised budget grid</strong>,
+      not a greedy marginal-return walk — because when <code>s &gt; 1</code> the response curve has a
+      convex toe, and greedy provably strands those channels at zero.
+      The DP considers every split on the grid, so it finds the true optimum regardless of curve shape.
+    </p>
+    <p class="verify-note">
+      <strong>This is checkable, and it was checked.</strong> The repository ships a verification harness
+      that enumerates <em>every</em> allocation on the grid by brute force for small channel counts and
+      asserts the DP matches it exactly — on concave curves, on S-curves, under binding constraints, and
+      across 40 randomised scenarios. It also asserts the greedy allocator matches the DP where greedy is
+      provably correct, and loses where it isn't. Run <code>npm test</code>.
+    </p>
+    <p class="disclaimer">
+      The channel parameters here are illustrative, not fitted to a real advertiser. A production MMM
+      estimates <code>λ</code>, <code>k</code>, <code>s</code>, and <code>β</code> from spend and outcome
+      history with a Bayesian regression, and reports credible intervals the point estimates above don't show.
+      The structure is faithful; the numbers are a scenario.
+    </p>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>
+      Built with <strong>Claude Opus 5</strong> — part of the
+      <a href="https://github.com/carlosrymer/ai-frontier-showcase-builds">AI Frontier Showcase</a>.
+      <a href="https://github.com/carlosrymer/opus-5-media-mix-lab">Source</a>.
+    </p>
+  </div>
+</footer>
+
+<script type="module" src="app/main.js"></script>
+</body>
+</html>
